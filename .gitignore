@@ -1,0 +1,8 @@
+*.html
+*_files/
+.quarto/
+.Rproj.user/
+.Rhistory
+.RData
+desktop.ini
+Thumbs.db

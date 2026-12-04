@@ -1,0 +1,102 @@
+---
+title: "fig-s6 — Below-ground breakdown"
+author: "Gabriela Albuquerque"
+date: today
+format:
+  html:
+    embed-resources: true
+    fig-dpi: 96
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| label: setup
+#| include: false
+
+source("R/setup.R")
+
+OUT_DIR <- "figures"
+dir.create(OUT_DIR, showWarnings = FALSE)
+BASE <- 24
+pt <- function(x) x / .pt
+save_fig <- function(p, name, width, height) {
+  ggsave(file.path(OUT_DIR, paste0(name, ".png")), p,
+         width = width, height = height, dpi = 600, bg = "white")
+  p
+}
+```
+
+# fig-s6 — Below-ground breakdown
+
+
+```{r}
+#| label: fig-s6
+#| fig-width: 10
+#| fig-height: 10
+
+bgb_inner_levels <- c("Analysed", "No additional compartments")
+bgb_inner_pal <- c(
+  "Analysed"                   = "#7C2D12",
+  "No additional compartments" = "#1B7A3E"
+)
+bgb_inner_disp <- c(
+  "Analysed"                   = "Analysed",
+  "No additional compartments" = "No additional\ncompartments"
+)
+
+bgb_inner <- dados %>%
+  mutate(
+    regard_clean = str_to_lower(str_trim(other_compartments_analyzed_regard_to_carbon_std)),
+    bgb_level = ifelse(regard_clean == "yes", "Analysed", "No additional compartments")
+  ) %>%
+  count(bgb_level, name = "n") %>%
+  mutate(bgb_level = factor(bgb_level, levels = bgb_inner_levels)) %>%
+  arrange(bgb_level) %>%
+  mutate(ymax = cumsum(n), ymin = lag(ymax, default = 0), mid = (ymin + ymax) / 2)
+
+bgb_outer <- dados %>%
+  filter(str_to_lower(str_trim(other_compartments_analyzed_regard_to_carbon_std)) == "yes") %>%
+  count(other_compartments_analyzed_description_std, name = "n") %>%
+  arrange(desc(n)) %>%
+  mutate(ymax = cumsum(n), ymin = lag(ymax, default = 0), mid = (ymin + ymax) / 2,
+         label = other_compartments_analyzed_description_std)
+
+bgb_outer_pal <- setNames(
+  colorRampPalette(c("#9A3412", "#FDBA74"))(nrow(bgb_outer)),
+  bgb_outer$label
+)
+bgb_fill_map <- c(bgb_inner_pal, bgb_outer_pal)
+
+bgb_inner_lab <- bgb_inner %>%
+  mutate(pct = n / sum(n),
+         lab_txt = sprintf("%s\n%d (%s)", bgb_inner_disp[as.character(bgb_level)],
+                           n, percent(pct, accuracy = 1)))
+
+p_figs6 <- ggplot() +
+  geom_rect(data = bgb_inner, aes(xmin = 1, xmax = 2, ymin = ymin, ymax = ymax,
+                                  fill = bgb_level),
+            color = "white", linewidth = 0.7) +
+  geom_rect(data = bgb_outer, aes(xmin = 2.05, xmax = 3.15, ymin = ymin, ymax = ymax,
+                                  fill = label),
+            color = "white", linewidth = 0.7) +
+  shadowtext::geom_shadowtext(
+    data = bgb_inner_lab,
+    aes(x = 1.5, y = mid, label = lab_txt),
+    size = pt(18), color = "white", fontface = "bold", lineheight = 0.9,
+    bg.colour = "black", bg.r = 0.10) +
+  shadowtext::geom_shadowtext(
+    data = bgb_outer,
+    aes(x = 2.6, y = mid, label = sprintf("%s\n%d", str_wrap(label, 12), n)),
+    size = pt(16), color = "white", fontface = "bold", lineheight = 0.9,
+    bg.colour = "black", bg.r = 0.12) +
+  coord_polar(theta = "y") +
+  xlim(0, 3.15) +
+  scale_y_continuous(expand = c(0, 0)) +
+  scale_fill_manual(values = bgb_fill_map, guide = "none") +
+  theme_void(base_size = BASE)
+
+save_fig(p_figs6, "fig-s6", 10, 10)
+```
