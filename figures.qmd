@@ -16,7 +16,7 @@ execute:
 #| label: setup
 #| include: false
 
-source("R/setup.R")
+source("setup.R")
 
 OUT_DIR <- "figures"
 dir.create(OUT_DIR, showWarnings = FALSE)
@@ -545,11 +545,105 @@ FIG4_W <- 17
 FIG4_H <- 7.5
 FIG4_WIDTHS <- c(1.15, 1.2)
 
-# Panel (a) is drawn by the standalone script, which also exports it to figures/.
-p_euler <- local({
-  source("R/fig-4a-euler.R", local = TRUE)
-  p_euler
-})
+# Panel (a): area-proportional Euler of Height / DBH / Wood density.
+H_ids <- dados$id[yn(dados[["height inclusion"]]) == "Y"]
+D_ids <- dados$id[yn(dados[["DBH inclusion"]]) == "Y"]
+W_ids <- dados$id[yn(dados[["wood density inclusion"]]) == "Y"]
+euler_counts <- c(
+  "H"     = length(setdiff(H_ids, union(D_ids, W_ids))),
+  "D"     = length(setdiff(D_ids, union(H_ids, W_ids))),
+  "W"     = length(setdiff(W_ids, union(H_ids, D_ids))),
+  "H&D"   = length(setdiff(intersect(H_ids, D_ids), W_ids)),
+  "H&W"   = length(setdiff(intersect(H_ids, W_ids), D_ids)),
+  "D&W"   = length(setdiff(intersect(D_ids, W_ids), H_ids)),
+  "H&D&W" = length(Reduce(intersect, list(H_ids, D_ids, W_ids)))
+)
+euler_fit  <- eulerr::euler(euler_counts)
+euler_data <- plot(euler_fit, quantities = TRUE)$data
+euler_shp  <- euler_data$shapes
+rownames(euler_shp) <- rownames(euler_fit$ellipses)
+
+euler_circles <- data.frame(
+  set   = c("D", "H", "W"),
+  col   = c("#EBB216", "#14967F", "#E64B1C"),
+  alpha = c(0.35, 0.25, 0.38)
+)
+euler_circles$x0 <- euler_shp[euler_circles$set, "h"]
+euler_circles$y0 <- euler_shp[euler_circles$set, "k"]
+euler_circles$r  <- euler_shp[euler_circles$set, "a"]
+
+euler_ctr <- euler_data$centers
+euler_ctr <- euler_ctr[!is.na(euler_ctr$quantities), ]
+euler_ext <- startsWith(euler_ctr$kind, "exterior")
+euler_numbers <- data.frame(x = euler_ctr$x, y = euler_ctr$y,
+                            value = euler_ctr$quantities)
+euler_ticks <- data.frame(x = numeric(0), y = numeric(0),
+                          xend = numeric(0), yend = numeric(0))
+for (i in which(euler_ext)) {
+  owner <- euler_circles[euler_circles$set == strsplit(rownames(euler_ctr)[i], "&")[[1]][1], ]
+  dir <- c(euler_ctr$tether_x[i] - owner$x0, euler_ctr$tether_y[i] - owner$y0)
+  dir <- dir / sqrt(sum(dir^2))
+  euler_ticks <- rbind(euler_ticks, data.frame(
+    x = euler_ctr$tether_x[i], y = euler_ctr$tether_y[i],
+    xend = euler_ctr$tether_x[i] + 0.7 * dir[1],
+    yend = euler_ctr$tether_y[i] + 0.7 * dir[2]))
+  euler_numbers[i, c("x", "y")] <- c(euler_ctr$tether_x[i] + 1.15 * dir[1],
+                                     euler_ctr$tether_y[i] + 1.15 * dir[2])
+}
+
+euler_labels <- data.frame(
+  set = c("H", "W", "D"),
+  text = c("Height", "Wood\nDensity", "Diameter\n(DBH)"),
+  angle = c(140, 80, -40)
+) %>%
+  merge(euler_circles, by = "set", sort = FALSE)
+euler_rad <- euler_labels$angle * pi / 180
+euler_labels$x    <- euler_labels$x0 + (euler_labels$r + 0.15) * cos(euler_rad)
+euler_labels$y    <- euler_labels$y0 + (euler_labels$r + 0.15) * sin(euler_rad)
+euler_labels$xend <- euler_labels$x0 + (euler_labels$r + 0.85) * cos(euler_rad)
+euler_labels$yend <- euler_labels$y0 + (euler_labels$r + 0.85) * sin(euler_rad)
+euler_labels$tx   <- euler_labels$x0 + (euler_labels$r + 1.00) * cos(euler_rad)
+euler_labels$ty   <- euler_labels$y0 + (euler_labels$r + 1.00) * sin(euler_rad)
+euler_labels$hjust <- ifelse(cos(euler_rad) > 0.3, 0,
+                             ifelse(cos(euler_rad) < -0.3, 1, 0.5))
+euler_labels$vjust <- ifelse(sin(euler_rad) > 0.7, 0,
+                             ifelse(sin(euler_rad) < -0.7, 1, 0.5))
+
+euler_xlim <- range(euler_circles$x0 - euler_circles$r,
+                    euler_circles$x0 + euler_circles$r) + c(-3.4, 3.6)
+euler_ylim <- range(euler_circles$y0 - euler_circles$r,
+                    euler_circles$y0 + euler_circles$r) + c(-1.8, 2.4)
+
+p_euler <- ggplot() +
+  ggfx::with_shadow(
+    ggforce::geom_circle(data = euler_circles,
+                         aes(x0 = x0, y0 = y0, r = r, colour = col),
+                         fill = NA, linewidth = 2.2),
+    sigma = 6, x_offset = 4, y_offset = 7, colour = "grey55") +
+  ggforce::geom_circle(data = euler_circles,
+                       aes(x0 = x0, y0 = y0, r = r, fill = col, alpha = alpha),
+                       colour = NA) +
+  ggforce::geom_circle(data = euler_circles,
+                       aes(x0 = x0, y0 = y0, r = r, colour = col),
+                       fill = NA, linewidth = 2.2) +
+  geom_segment(data = euler_ticks,
+               aes(x = x, y = y, xend = xend, yend = yend),
+               colour = "grey20", linewidth = 0.7) +
+  geom_text(data = euler_numbers, aes(x = x, y = y, label = value),
+            size = 26 / .pt, fontface = "bold", colour = "#000000") +
+  geom_segment(data = euler_labels,
+               aes(x = x, y = y, xend = xend, yend = yend, colour = col),
+               linewidth = 0.7) +
+  geom_text(data = euler_labels,
+            aes(x = tx, y = ty, label = text, hjust = hjust, vjust = vjust,
+                colour = col),
+            size = 24 / .pt, fontface = "bold", lineheight = 0.9) +
+  scale_fill_identity() + scale_colour_identity() + scale_alpha_identity() +
+  coord_fixed(xlim = euler_xlim, ylim = euler_ylim, expand = FALSE, clip = "off") +
+  theme_void() +
+  theme(plot.background  = element_rect(fill = "white", colour = NA),
+        panel.background = element_rect(fill = "white", colour = NA))
+
 p4a <- p_euler + labs(tag = "(a)") + theme_grob_panel
 
 crit_cls_order <- c("All individuals / all trees", "DGL", "D30", "DBH 1-4.9 cm",

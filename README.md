@@ -13,11 +13,9 @@ Author: Gabriela Albuquerque (gabrielalb.eam@gmail.com)
 data/
   extraction-rs-gabi-clean.csv                        data extracted from the 114 studies
   ecoregions_tropical_subtropical_simplified.geojson  tropical/subtropical ecoregions (map in fig-1)
-R/
-  setup.R          data loading, cleaning and shared palettes
-  fig-4a-euler.R   Euler diagram for fig-4a (also runs on its own)
-figures.qmd        all main and supplementary figures
-figures/           rendered PNGs (600 dpi)
+setup.R        data loading, cleaning and shared palettes
+figures.qmd    all main and supplementary figures
+figures/       rendered PNGs (600 dpi)
 ```
 
 ## Figures
@@ -40,7 +38,7 @@ figures/           rendered PNGs (600 dpi)
 ## Reproducing the figures
 
 Requirements: R (>= 4.3) and Quarto (>= 1.4). Missing R packages are installed
-on first run by `R/setup.R`.
+on first run by `setup.R`.
 
 From the repository root:
 
@@ -48,18 +46,17 @@ From the repository root:
 quarto render figures.qmd
 ```
 
-This writes every figure to `figures/`. fig-4a can also be produced alone with
-`Rscript R/fig-4a-euler.R`, which saves PNG and SVG versions.
+This writes every figure to `figures/`.
 
 ## Data
 
 `extraction-rs-gabi-clean.csv` has one row per screened study (343). The 114
 included studies are those with `status_final == "yes"`; only these are used
-in the figures. Columns hold the variables extracted during the review: location, restoration method and age, biomass
-assessment method, allometric equations and their origin, tree variables and
-inclusion criteria, wood density source, carbon conversion factor, and how
-estimation error was reported. Cells holding several values (multiple sites or
-equations within a study) are separated by `;`.
+in the figures. Columns hold the variables extracted during the review: location,
+restoration method and age, biomass assessment method, allometric equations and
+their origin, tree variables and inclusion criteria, wood density source, carbon
+conversion factor, and how estimation error was reported. Cells holding several
+values (multiple sites or equations within a study) are separated by `;`.
 
 The ecoregion layer is a simplified subset of the RESOLVE Ecoregions 2017
 dataset (Dinerstein et al. 2017, *BioScience* 67: 534–545), restricted to
