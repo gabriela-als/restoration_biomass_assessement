@@ -17,8 +17,6 @@ R/
   setup.R          data loading, cleaning and shared palettes
   fig-4a-euler.R   Euler diagram for fig-4a (also runs on its own)
 figures.qmd        all main and supplementary figures
-fig-s6.qmd         fig-s6 only
-fig-s8.qmd         fig-s8 only
 figures/           rendered PNGs (600 dpi)
 ```
 
@@ -50,10 +48,8 @@ From the repository root:
 quarto render figures.qmd
 ```
 
-This writes every figure to `figures/`. To rebuild a single supplementary
-figure, render its own document, e.g. `quarto render fig-s6.qmd`.
-fig-4a can also be produced alone with `Rscript R/fig-4a-euler.R`, which saves
-PNG and SVG versions.
+This writes every figure to `figures/`. fig-4a can also be produced alone with
+`Rscript R/fig-4a-euler.R`, which saves PNG and SVG versions.
 
 ## Data
 
